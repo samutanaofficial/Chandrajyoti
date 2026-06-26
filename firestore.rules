@@ -1,0 +1,17 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if the user is the admin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'samutanaofficial@gmail.com';
+    }
+
+    match /projects/{document=**} {
+      // Anyone can read
+      allow read: if true;
+      // Only admin can create, update, delete
+      allow write: if isAdmin();
+    }
+  }
+}
