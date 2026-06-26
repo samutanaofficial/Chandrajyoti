@@ -1,0 +1,6 @@
+{
+  "firestore": {
+    "database": "ai-studio-chandrajyotigiri-06dc8f4a-fc39-423a-93a1-0dedad89df56",
+    "rules": "firestore.rules"
+  }
+}

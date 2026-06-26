@@ -1,9 +1,11 @@
 import { motion } from "motion/react";
-import { ArrowRight, Mail, Send } from "lucide-react";
-import React, { useState } from "react";
+import { ArrowRight, Mail, Send, Phone, Linkedin, Instagram, Github } from "lucide-react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../lib/firebase";
 
-const categories = [
+const defaultCategories = [
   {
     id: "3d-game-assets",
     name: "3D Game Assets",
@@ -31,8 +33,28 @@ const categories = [
 ];
 
 export default function Home() {
+  const [categories, setCategories] = useState(defaultCategories);
   const [formState, setFormState] = useState({ name: "", email: "", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const docRef = doc(db, "site_config", "categories");
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setCategories(prev => prev.map(cat => ({
+            ...cat,
+            image: data[cat.id] || cat.image
+          })));
+        }
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+      }
+    };
+    fetchCategories();
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +86,7 @@ export default function Home() {
             className="text-xl font-serif font-medium tracking-wide cursor-pointer"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           >
-            CG.
+            CG
           </motion.div>
           <motion.div 
             initial={{ opacity: 0, y: -10 }}
@@ -73,6 +95,7 @@ export default function Home() {
             className="flex space-x-8 text-sm uppercase tracking-widest"
           >
             <button onClick={() => handleScroll('work')} className="hover:opacity-70 transition-opacity">Work</button>
+            <Link to="/about" className="hover:opacity-70 transition-opacity">About</Link>
             <button onClick={() => handleScroll('contact')} className="hover:opacity-70 transition-opacity">Contact</button>
             <Link to="/admin" className="hover:opacity-70 transition-opacity">Admin</Link>
           </motion.div>
@@ -118,52 +141,75 @@ export default function Home() {
       </section>
 
       {/* Categories (Previous Works) */}
-      <section id="work" className="py-24 px-6 bg-beige-50">
-        <div className="max-w-7xl mx-auto">
+      <section id="work" className="py-32 bg-beige-50 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 mb-24 text-center">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8 }}
-            className="mb-16 md:mb-24"
           >
-            <h2 className="text-4xl md:text-5xl font-serif text-espresso-900 mb-4">Previous Works</h2>
-            <div className="w-16 h-[1px] bg-espresso-900" />
+            <h2 className="text-4xl md:text-6xl font-serif text-espresso-900 mb-6">Selected Works</h2>
+            <div className="w-24 h-[1px] bg-espresso-900 mx-auto" />
           </motion.div>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-            {categories.map((category, index) => (
-              <Link to={`/category/${category.id}`} key={category.id}>
+        <div className="max-w-7xl mx-auto px-6 space-y-32 md:space-y-48">
+          {categories.map((category, index) => {
+            const isEven = index % 2 === 0;
+            return (
+              <div key={category.id} className={`flex flex-col ${isEven ? 'md:flex-row' : 'md:flex-row-reverse'} items-center gap-12 md:gap-24`}>
+                
+                {/* Image Side */}
                 <motion.div 
-                  initial={{ opacity: 0, y: 40 }}
+                  initial={{ opacity: 0, x: isEven ? -50 : 50 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+                  className="w-full md:w-1/2"
+                >
+                  <Link to={`/category/${category.id}`} className="block group relative overflow-hidden bg-beige-200 aspect-[4/5] md:aspect-[3/4]">
+                    <img 
+                      src={category.image} 
+                      alt={category.name}
+                      className="w-full h-full object-cover transform transition-transform duration-1000 ease-[0.16,1,0.3,1] group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-espresso-900/10 group-hover:bg-transparent transition-colors duration-500" />
+                  </Link>
+                </motion.div>
+
+                {/* Text Side */}
+                <motion.div 
+                  initial={{ opacity: 0, y: 30 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-100px" }}
-                  transition={{ duration: 0.8, delay: index * 0.1 }}
-                  className="group relative aspect-[4/3] md:aspect-[3/4] overflow-hidden bg-beige-200 cursor-pointer"
+                  transition={{ duration: 0.8, delay: 0.2 }}
+                  className="w-full md:w-1/2 flex flex-col justify-center"
                 >
-                  <img 
-                    src={category.image} 
-                    alt={category.name}
-                    className="w-full h-full object-cover transition-transform duration-1000 ease-[0.16,1,0.3,1] group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-espresso-900/80 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out flex flex-col justify-end p-8 md:p-12">
-                    <motion.div
-                      initial={{ y: 20, opacity: 0 }}
-                      whileInView={{ y: 0, opacity: 1 }}
-                      transition={{ duration: 0.5, delay: 0.1 }}
-                      className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out"
+                  <span className="text-espresso-900/50 uppercase tracking-[0.2em] text-sm font-semibold mb-6 block">
+                    0{index + 1} &mdash; Category
+                  </span>
+                  <h3 className="text-4xl md:text-5xl lg:text-6xl font-serif text-espresso-900 mb-6 leading-tight">
+                    {category.name}
+                  </h3>
+                  <p className="text-espresso-800 font-light text-lg tracking-wide mb-10 max-w-md">
+                    {category.description}
+                  </p>
+                  <div>
+                    <Link 
+                      to={`/category/${category.id}`} 
+                      className="group inline-flex items-center space-x-4 text-espresso-900 hover:text-espresso-700 transition-colors uppercase tracking-widest text-sm border-b border-espresso-900/30 hover:border-espresso-900 pb-2"
                     >
-                      <h3 className="text-2xl font-serif text-beige-50 mb-2">{category.name}</h3>
-                      <p className="text-beige-200 font-light text-sm tracking-wide">{category.description}</p>
-                    </motion.div>
+                      <span>Explore Projects</span>
+                      <ArrowRight className="w-4 h-4 transform group-hover:translate-x-2 transition-transform duration-300" />
+                    </Link>
                   </div>
                 </motion.div>
-              </Link>
-            ))}
-          </div>
+
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -180,11 +226,30 @@ export default function Home() {
             <p className="text-espresso-800 font-light mb-8 max-w-sm">
               Whether you're looking for web development, 3D design, or full-scale IT solutions, I'd love to hear about your next project.
             </p>
-            <div className="flex items-center space-x-3 text-espresso-900">
-              <Mail className="w-5 h-5" />
-              <a href="mailto:workforchandragiri04@gmail.com" className="hover:underline underline-offset-4 decoration-1">
-                workforchandragiri04@gmail.com
-              </a>
+            <div className="flex flex-col space-y-4 text-espresso-900">
+              <div className="flex items-center space-x-3">
+                <Mail className="w-5 h-5" />
+                <a href="mailto:workforchandragiri04@gmail.com" className="hover:underline underline-offset-4 decoration-1">
+                  workforchandragiri04@gmail.com
+                </a>
+              </div>
+              <div className="flex items-center space-x-3">
+                <Phone className="w-5 h-5" />
+                <a href="tel:7700001660" className="hover:underline underline-offset-4 decoration-1">
+                  7700001660
+                </a>
+              </div>
+              <div className="pt-4 flex items-center space-x-6">
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="hover:text-espresso-700 transition-colors" aria-label="LinkedIn">
+                  <Linkedin className="w-6 h-6" />
+                </a>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="hover:text-espresso-700 transition-colors" aria-label="Instagram">
+                  <Instagram className="w-6 h-6" />
+                </a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-espresso-700 transition-colors" aria-label="GitHub">
+                  <Github className="w-6 h-6" />
+                </a>
+              </div>
             </div>
           </motion.div>
 
