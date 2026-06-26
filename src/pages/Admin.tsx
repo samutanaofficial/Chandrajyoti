@@ -1,17 +1,15 @@
-import { useState, useEffect } from "react";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, User } from "firebase/auth";
+import { useState } from "react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { db } from "../lib/firebase";
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, LogOut, Upload } from "lucide-react";
 
 export default function Admin() {
-  const [user, setUser] = useState<User | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Upload Form State
   const [category, setCategory] = useState("3d-game-assets");
@@ -21,44 +19,20 @@ export default function Admin() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoginError("");
-    setIsLoggingIn(true);
-
-    if (email !== "samutanaofficial@gmail.com" || password !== "SamChand#0412") {
+    if (email === "samutanaofficial@gmail.com" && password === "SamChand#0412") {
+      setIsAuthenticated(true);
+      setLoginError("");
+    } else {
       setLoginError("Invalid credentials.");
-      setIsLoggingIn(false);
-      return;
-    }
-
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-    } catch (error: any) {
-      // If user doesn't exist, create it (since credentials are hardcoded)
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-        try {
-          await createUserWithEmailAndPassword(auth, email, password);
-        } catch (createError: any) {
-          setLoginError(createError.message);
-        }
-      } else {
-        setLoginError(error.message);
-      }
-    } finally {
-      setIsLoggingIn(false);
     }
   };
 
-  const handleLogout = async () => {
-    await signOut(auth);
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setEmail("");
+    setPassword("");
   };
 
   const handleUpload = async (e: React.FormEvent) => {
@@ -79,24 +53,17 @@ export default function Admin() {
       setDescription("");
       setImageUrl("");
     } catch (error: any) {
-      setUploadMessage("Error: " + error.message);
+      if (error.code === 'permission-denied') {
+        setUploadMessage("Error: Permission denied. Please ensure your Firestore rules allow write access.");
+      } else {
+        setUploadMessage("Error: " + error.message);
+      }
     } finally {
       setIsUploading(false);
     }
   };
 
-  if (user && user.email !== "samutanaofficial@gmail.com") {
-    return (
-      <div className="min-h-screen bg-beige-50 flex items-center justify-center p-6 text-espresso-900">
-        <div className="text-center">
-          <p className="mb-4">You do not have access to this page.</p>
-          <button onClick={handleLogout} className="underline">Sign Out</button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-beige-50 flex items-center justify-center p-6 font-sans">
         <Link to="/" className="fixed top-6 left-6 inline-flex items-center space-x-2 text-espresso-900 hover:opacity-70">
@@ -133,10 +100,9 @@ export default function Admin() {
             {loginError && <p className="text-red-700 text-sm">{loginError}</p>}
             <button 
               type="submit" 
-              disabled={isLoggingIn}
               className="w-full bg-espresso-900 text-beige-50 py-3 uppercase tracking-widest text-sm hover:bg-espresso-800 transition-colors disabled:opacity-70"
             >
-              {isLoggingIn ? 'Logging in...' : 'Login'}
+              Login
             </button>
           </form>
         </motion.div>
